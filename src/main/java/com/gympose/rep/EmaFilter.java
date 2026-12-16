@@ -26,4 +26,9 @@ public class EmaFilter {
         }
         return value;
     }
+
+    /** Xóa giá trị cũ, số đo tiếp theo sẽ được lấy luôn. */
+    public void reset() {
+        value = null;
+    }
 }

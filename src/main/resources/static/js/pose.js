@@ -30,7 +30,9 @@ const repsEl = document.getElementById("reps");
 socket.onmessage = (event) => {
     const r = JSON.parse(event.data);
     repsEl.textContent = `${r.reps} lần`;
-    if (r.visibility < 0.5) {
+    if (r.readyPercent < 100) {
+        statusEl.textContent = `Đứng thẳng, yên tại chỗ, thấy toàn thân để bắt đầu... ${r.readyPercent}%`;
+    } else if (r.visibility < 0.5) {
         statusEl.textContent = "Không thấy rõ chân. Hãy lùi ra cho camera thấy toàn thân.";
     } else {
         statusEl.textContent = `${PHASE_NAMES[r.phase]} | Góc gối: ${r.kneeAngle.toFixed(0)}°`;

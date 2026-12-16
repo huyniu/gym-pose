@@ -69,6 +69,11 @@ public class RepCounter {
         }
     }
 
+    /** Quay về trạng thái chờ (vd người tập đi ra khỏi khung hình). Giữ nguyên số lần đã đếm. */
+    public void reset() {
+        phase = Phase.WAITING;
+    }
+
     public Phase phase() {
         return phase;
     }
