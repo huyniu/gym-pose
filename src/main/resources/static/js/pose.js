@@ -1,0 +1,84 @@
+// 1. Lấy thư viện MediaPipe từ CDN (ghi rõ phiên bản để không tự đổi)
+import { PoseLandmarker, FilesetResolver, DrawingUtils }
+    from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+
+const video = document.getElementById("video");
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+const startBtn = document.getElementById("startBtn");
+const statusEl = document.getElementById("status");
+const drawer = new DrawingUtils(ctx);
+
+let poseLandmarker;
+
+// Mở kết nối WebSocket tới Spring Boot (địa chỉ khai báo trong WebSocketConfig.java)
+const socket = new WebSocket(`ws://${location.host}/ws/pose`);
+socket.onopen = () => console.log("Đã kết nối tới server");
+socket.onclose = () => statusEl.textContent = "Mất kết nối tới server.";
+
+// Nhận kết quả Java gửi về và hiện lên màn hình
+socket.onmessage = (event) => {
+    const r = JSON.parse(event.data);
+    if (r.visibility < 0.5) {
+        statusEl.textContent = "Không thấy rõ chân. Hãy lùi ra cho camera thấy toàn thân.";
+    } else {
+        const side = r.side === "LEFT" ? "trái" : "phải";
+        statusEl.textContent = `Góc gối (chân ${side}): ${r.kneeAngle.toFixed(0)}°`;
+    }
+};
+
+// 2. Tải mô hình AI nhận diện tư thế (bản "lite": nhẹ, chạy nhanh)
+async function loadModel() {
+    const vision = await FilesetResolver.forVisionTasks(
+        "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+    poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
+        baseOptions: {
+            modelAssetPath: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
+            delegate: "GPU"
+        },
+        runningMode: "VIDEO", // xử lý liên tục từng khung hình
+        numPoses: 1           // chỉ theo dõi 1 người
+    });
+    startBtn.disabled = false;
+    startBtn.textContent = "Bật camera";
+}
+
+// 3. Bật webcam
+async function startCamera() {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
+    video.srcObject = stream;
+    video.onloadeddata = () => requestAnimationFrame(loop);
+    startBtn.disabled = true;
+}
+
+// 4. Vòng lặp: mỗi khung hình -> AI tìm 33 điểm khớp -> vẽ lên canvas
+let lastTime = -1;
+function loop() {
+    if (video.currentTime !== lastTime) {
+        lastTime = video.currentTime;
+        const result = poseLandmarker.detectForVideo(video, performance.now());
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        if (result.landmarks.length > 0) {
+            const points = result.landmarks[0]; // 33 điểm của người đầu tiên
+            drawer.drawConnectors(points, PoseLandmarker.POSE_CONNECTIONS, { color: "#00FF00", lineWidth: 3 });
+            drawer.drawLandmarks(points, { color: "#FFFFFF", radius: 3 });
+
+            // Gửi 33 điểm lên server dưới dạng JSON (chỉ gửi tọa độ, không gửi hình)
+            if (socket.readyState === WebSocket.OPEN) {
+                socket.send(JSON.stringify({
+                    timestamp: Date.now(),
+                    width: video.videoWidth,   // kích thước thật của khung hình,
+                    height: video.videoHeight, // Java cần để tính góc cho đúng
+                    landmarks: points
+                }));
+            }
+        } else {
+            statusEl.textContent = "Không thấy người trong khung hình.";
+        }
+    }
+    requestAnimationFrame(loop); // gọi lại ở khung hình tiếp theo
+}
+
+startBtn.addEventListener("click", () => startCamera().catch(e => statusEl.textContent = "Lỗi camera: " + e.message));
+loadModel().catch(e => statusEl.textContent = "Lỗi tải mô hình: " + e.message);

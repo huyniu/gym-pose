@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Gym Pose Assistant</title>
+    <style>
+        body { font-family: sans-serif; margin: 16px; }
+        /* Khung chứa: video ở dưới, canvas vẽ khung xương đè lên trên */
+        #stage { position: relative; width: 640px; height: 480px; background: #000; }
+        #stage video, #stage canvas { position: absolute; top: 0; left: 0; width: 640px; height: 480px; }
+        #status { margin-top: 8px; }
+    </style>
+</head>
+<body>
+    <h1>Gym Pose Assistant - Bước 4</h1>
+    <button id="startBtn" disabled>Đang tải MediaPipe...</button>
+
+    <div id="stage">
+        <video id="video" autoplay playsinline muted></video>
+        <canvas id="canvas" width="640" height="480"></canvas>
+    </div>
+    <p id="status">Chưa bật camera.</p>
+
+    <!-- type="module" để dùng được lệnh import thư viện MediaPipe -->
+    <script type="module" src="js/pose.js"></script>
+</body>
+</html>
