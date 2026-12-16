@@ -16,14 +16,24 @@ const socket = new WebSocket(`ws://${location.host}/ws/pose`);
 socket.onopen = () => console.log("Đã kết nối tới server");
 socket.onclose = () => statusEl.textContent = "Mất kết nối tới server.";
 
+// Tên tiếng Việt của các trạng thái mà Java gửi về (xem Phase.java)
+const PHASE_NAMES = {
+    WAITING: "Hãy đứng thẳng để bắt đầu",
+    TOP: "Đứng",
+    GOING_DOWN: "Đang xuống",
+    BOTTOM: "Đáy",
+    GOING_UP: "Đang lên"
+};
+const repsEl = document.getElementById("reps");
+
 // Nhận kết quả Java gửi về và hiện lên màn hình
 socket.onmessage = (event) => {
     const r = JSON.parse(event.data);
+    repsEl.textContent = `${r.reps} lần`;
     if (r.visibility < 0.5) {
         statusEl.textContent = "Không thấy rõ chân. Hãy lùi ra cho camera thấy toàn thân.";
     } else {
-        const side = r.side === "LEFT" ? "trái" : "phải";
-        statusEl.textContent = `Góc gối (chân ${side}): ${r.kneeAngle.toFixed(0)}°`;
+        statusEl.textContent = `${PHASE_NAMES[r.phase]} | Góc gối: ${r.kneeAngle.toFixed(0)}°`;
     }
 };
 
