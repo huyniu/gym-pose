@@ -13,7 +13,7 @@
     </style>
 </head>
 <body>
-    <h1>Gym Pose Assistant - Đếm squat</h1>
+    <h1>Gym Pose Assistant - Squat</h1>
     <button id="startBtn" disabled>Đang tải MediaPipe...</button>
 
     <div id="stage">
@@ -22,6 +22,8 @@
     </div>
     <p id="reps">0 lần</p>
     <p id="status">Chưa bật camera.</p>
+    <p id="liveErrors" style="color:red; font-weight:bold"></p>
+    <p id="repResult"></p>
 
     <!-- type="module" để dùng được lệnh import thư viện MediaPipe -->
     <script type="module" src="js/pose.js"></script>

@@ -1,6 +1,7 @@
 package com.gympose.pose;
 
-import com.gympose.exercise.SquatAnalyzer;
+import com.gympose.exercise.squat.SquatAnalyzer;
+import com.gympose.exercise.squat.SquatFeedback;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -50,8 +51,9 @@ public class PoseWebSocketHandler extends TextWebSocketHandler {
 
         long n = frameCounts.merge(session.getId(), 1L, Long::sum);
         if (n % 30 == 0) {
-            log.info("Khung #{}: góc gối = {}°, trạng thái = {}, số lần = {}",
-                    n, String.format("%.1f", feedback.kneeAngle()), feedback.phase(), feedback.reps());
+            log.info("Khung #{}: góc gối = {}°, trạng thái = {}, số lần = {} (đúng {}), lỗi = {}",
+                    n, String.format("%.1f", feedback.kneeAngle()), feedback.phase(), feedback.reps(),
+                    feedback.correctReps(), feedback.frameErrors());
         }
     }
 
@@ -59,7 +61,8 @@ public class PoseWebSocketHandler extends TextWebSocketHandler {
     public void afterConnectionClosed(WebSocketSession session, CloseStatus status) {
         SquatAnalyzer analyzer = analyzers.remove(session.getId());
         frameCounts.remove(session.getId());
-        log.info("Trình duyệt đã ngắt kết nối: {}. Tổng số lần: {}",
-                session.getId(), analyzer == null ? 0 : analyzer.reps());
+        log.info("Trình duyệt đã ngắt kết nối: {}. Tổng số lần: {}, đúng kỹ thuật: {}",
+                session.getId(), analyzer == null ? 0 : analyzer.reps(),
+                analyzer == null ? 0 : analyzer.correctReps());
     }
 }

@@ -37,6 +37,17 @@ vai 11/12, khuỷu 13/14, cổ tay 15/16, hông 23/24, gối 25/26, cổ chân 2
 - **Ngưỡng đếm số lần khác với ngưỡng bắt lỗi.** Bộ đếm hiện tính 1 lần khi góc gối ≤ 100° (gập 80°). Một lần squat chưa song song vẫn được **đếm**, nhưng sẽ bị **báo lỗi** S1.
 - Các tiêu chí 4 và 5 của Myer (hông lệch, gối đổ vào trong) cần **quay từ phía trước**, nên **nằm ngoài phạm vi** đề tài. Ghi vào phần hạn chế.
 
+**Đã cài đặt trong code** (`SquatThresholds.defaults()`), giá trị hiện tại:
+
+| Luật | Giá trị theo tài liệu | Sai số đang cộng thêm 🔧 | Giá trị đang dùng |
+|---|---|---|---|
+| S1 đùi so với phương ngang ở đáy | 0° | +10° | ≤ 10° |
+| S3 thân nghiêng hơn cẳng chân | 0° | +20° | ≤ 20° |
+| S4 gót nhấc lên | 0 | 10% chiều dài cẳng chân | ≤ 0,10 |
+| Lọc nhiễu | — | — | lỗi phải xuất hiện ≥ 5 khung hình trong 1 lần tập |
+
+S5 và S6 chưa cài đặt.
+
 ---
 
 ## 2. Push-up

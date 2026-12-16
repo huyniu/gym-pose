@@ -25,11 +25,27 @@ const PHASE_NAMES = {
     GOING_UP: "Đang lên"
 };
 const repsEl = document.getElementById("reps");
+const repResultEl = document.getElementById("repResult");
+const liveErrorsEl = document.getElementById("liveErrors");
+let skeletonColor = "#00FF00"; // xanh = đúng, đỏ = đang sai (vòng lặp vẽ dùng biến này)
 
 // Nhận kết quả Java gửi về và hiện lên màn hình
 socket.onmessage = (event) => {
     const r = JSON.parse(event.data);
-    repsEl.textContent = `${r.reps} lần`;
+    repsEl.textContent = `${r.reps} lần (đúng ${r.correctReps})`;
+
+    // Lỗi đang mắc ngay lúc này: tô đỏ khung xương và hiện lời nhắc
+    skeletonColor = r.frameErrors.length > 0 ? "#FF0000" : "#00FF00";
+    liveErrorsEl.textContent = r.frameErrors.join(" · ");
+
+    // Kết quả của lần tập vừa xong
+    if (r.lastRepErrors.length === 0 && r.reps > 0) {
+        repResultEl.innerHTML = "Lần vừa rồi: <b style='color:green'>đúng kỹ thuật</b>";
+    } else if (r.lastRepErrors.length > 0) {
+        const title = r.lastRepCounted ? "Lần vừa rồi có lỗi:" : "Lần vừa rồi không được tính:";
+        repResultEl.innerHTML = `<b style='color:red'>${title}</b><br>` + r.lastRepErrors.join("<br>");
+    }
+
     if (r.readyPercent < 100) {
         statusEl.textContent = `Đứng thẳng, yên tại chỗ, thấy toàn thân để bắt đầu... ${r.readyPercent}%`;
     } else if (r.visibility < 0.5) {
@@ -73,7 +89,7 @@ function loop() {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         if (result.landmarks.length > 0) {
             const points = result.landmarks[0]; // 33 điểm của người đầu tiên
-            drawer.drawConnectors(points, PoseLandmarker.POSE_CONNECTIONS, { color: "#00FF00", lineWidth: 3 });
+            drawer.drawConnectors(points, PoseLandmarker.POSE_CONNECTIONS, { color: skeletonColor, lineWidth: 3 });
             drawer.drawLandmarks(points, { color: "#FFFFFF", radius: 3 });
 
             // Gửi 33 điểm lên server dưới dạng JSON (chỉ gửi tọa độ, không gửi hình)
