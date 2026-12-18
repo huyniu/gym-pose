@@ -62,13 +62,15 @@ socket.onmessage = (event) => {
     }
 };
 
-// 2. Tải mô hình AI nhận diện tư thế (bản "lite": nhẹ, chạy nhanh)
+// 2. Tải mô hình AI nhận diện tư thế.
+//    Bản "full": chính xác hơn bản "lite" nhưng chậm hơn. Đổi sang vì bản lite đoán điểm gót/mũi chân
+//    rung quá nhiều, không phân biệt được gót nhấc thật với gót chạm đất.
 async function loadModel() {
     const vision = await FilesetResolver.forVisionTasks(
         "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
     poseLandmarker = await PoseLandmarker.createFromOptions(vision, {
         baseOptions: {
-            modelAssetPath: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
+            modelAssetPath: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task",
             delegate: "GPU"
         },
         runningMode: "VIDEO", // xử lý liên tục từng khung hình
