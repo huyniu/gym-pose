@@ -24,7 +24,7 @@ class SquatFormCheckerTest {
         for (int i = 0; i < 10; i++) {
             checker.onFrame(new SquatMeasurements(deepestThigh, trunkOverTibia, heelRise), true);
         }
-        return checker.finishRep();
+        return checker.finishRep().errors();
     }
 
     @Test
@@ -56,7 +56,7 @@ class SquatFormCheckerTest {
     @Test
     void khongThayVaiVaGot_boQuaLuatDo() {
         for (int i = 0; i < 30; i++) checker.onFrame(new SquatMeasurements(-5, null, null), true);
-        assertTrue(checker.finishRep().isEmpty(), "Không đo được thì không được báo lỗi");
+        assertTrue(checker.finishRep().errors().isEmpty(), "Không đo được thì không được báo lỗi");
     }
 
     @Test
@@ -65,7 +65,7 @@ class SquatFormCheckerTest {
         for (int i = 0; i < 20; i++) checker.onFrame(new SquatMeasurements(-5, 10.0, 0.0), true);
         for (int i = 0; i < 2; i++) checker.onFrame(new SquatMeasurements(-5, 60.0, 0.0), true);
         for (int i = 0; i < 20; i++) checker.onFrame(new SquatMeasurements(-5, 10.0, 0.0), true);
-        assertTrue(checker.finishRep().isEmpty());
+        assertTrue(checker.finishRep().errors().isEmpty());
     }
 
     @Test

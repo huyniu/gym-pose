@@ -8,6 +8,8 @@ import com.gympose.rep.EmaFilter;
 import com.gympose.rep.Phase;
 import com.gympose.rep.ReadyDetector;
 import com.gympose.rep.RepCounter;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.EnumSet;
 import java.util.List;
@@ -25,6 +27,8 @@ import java.util.Set;
  *  5. Mất dấu người tập quá lâu: quay về chờ
  */
 public class SquatAnalyzer {
+
+    private static final Logger log = LoggerFactory.getLogger(SquatAnalyzer.class);
 
     static final double EMA_ALPHA = 0.3;      // độ mượt góc gối
     static final double MIN_VISIBILITY = 0.5; // dưới mức này coi như không thấy
@@ -116,16 +120,18 @@ public class SquatAnalyzer {
 
             if (counter.reps() > repsBefore) {
                 // Vừa xong một lần được đếm
-                Set<SquatError> repErrors = formChecker.finishRep();
-                if (repErrors.isEmpty()) correctReps++;
-                lastRepErrors = messages(repErrors);
+                RepReport report = formChecker.finishRep();
+                if (report.errors().isEmpty()) correctReps++;
+                lastRepErrors = messages(report.errors());
                 lastRepCounted = true;
+                log.info("Lần #{} (chân {}): {}", counter.reps(), side, report.describe());
             } else if (isInRep(before) && after == Phase.TOP) {
                 // Xuống chưa tới ngưỡng đếm rồi đứng lên lại: không đếm, nhưng báo lỗi chưa đủ sâu
-                Set<SquatError> repErrors = formChecker.finishRep();
-                repErrors.add(SquatError.NOT_DEEP_ENOUGH);
-                lastRepErrors = messages(repErrors);
+                RepReport report = formChecker.finishRep();
+                report.errors().add(SquatError.NOT_DEEP_ENOUGH);
+                lastRepErrors = messages(report.errors());
                 lastRepCounted = false;
+                log.info("Lần KHÔNG ĐẾM (chân {}): {}", side, report.describe());
             }
         } else if (++lostFrames > FRAMES_TO_LOSE) {
             // 5. Mất dấu quá lâu (đi ra khỏi khung hình): quay về chờ, giữ số lần đã đếm

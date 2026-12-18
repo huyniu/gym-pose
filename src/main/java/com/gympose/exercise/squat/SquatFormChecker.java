@@ -26,6 +26,8 @@ public class SquatFormChecker {
     private double deepestThigh = Double.POSITIVE_INFINITY; // góc đùi thấp nhất (= sâu nhất)
     private int trunkErrorFrames = 0;
     private int heelErrorFrames = 0;
+    private Double maxTrunk = null; // để ghi log, phục vụ hiệu chỉnh ngưỡng
+    private Double maxHeel = null;
 
     public SquatFormChecker(SquatThresholds thresholds) {
         this.t = thresholds;
@@ -49,6 +51,7 @@ public class SquatFormChecker {
         // S3 – thân đổ về trước: chỉ xét khi đang squat (lúc đứng thẳng thân và cẳng chân đều gần 0°)
         if (m.trunkOverTibia() != null) {
             double trunk = trunkFilter.update(m.trunkOverTibia());
+            if (inRep) maxTrunk = maxTrunk == null ? trunk : Math.max(maxTrunk, trunk);
             if (inRep && trunk > t.maxTrunkOverTibia()) {
                 current.add(SquatError.TRUNK_TOO_FORWARD);
                 trunkErrorFrames++;
@@ -58,6 +61,7 @@ public class SquatFormChecker {
         // S4 – gót nhấc lên: xét cả lúc đứng
         if (m.heelRise() != null) {
             double heel = heelFilter.update(m.heelRise());
+            if (inRep) maxHeel = maxHeel == null ? heel : Math.max(maxHeel, heel);
             if (heel > t.maxHeelRise()) {
                 current.add(SquatError.HEEL_LIFT);
                 if (inRep) heelErrorFrames++;
@@ -66,8 +70,8 @@ public class SquatFormChecker {
         return current;
     }
 
-    /** Gọi khi một lần tập kết thúc. Trả về các lỗi của lần đó, rồi xóa số liệu để chuẩn bị lần sau. */
-    public Set<SquatError> finishRep() {
+    /** Gọi khi một lần tập kết thúc. Trả về lỗi và số đo của lần đó, rồi xóa số liệu để chuẩn bị lần sau. */
+    public RepReport finishRep() {
         Set<SquatError> errors = EnumSet.noneOf(SquatError.class);
         if (deepestThigh > t.maxThighAboveHorizontal()) {
             errors.add(SquatError.NOT_DEEP_ENOUGH);
@@ -78,8 +82,9 @@ public class SquatFormChecker {
         if (heelErrorFrames >= t.minErrorFrames()) {
             errors.add(SquatError.HEEL_LIFT);
         }
+        RepReport report = new RepReport(errors, deepestThigh, maxTrunk, maxHeel);
         clearRep();
-        return errors;
+        return report;
     }
 
     /** Xóa hết, kể cả bộ lọc (khi mất dấu người tập). */
@@ -94,5 +99,7 @@ public class SquatFormChecker {
         deepestThigh = Double.POSITIVE_INFINITY;
         trunkErrorFrames = 0;
         heelErrorFrames = 0;
+        maxTrunk = null;
+        maxHeel = null;
     }
 }
