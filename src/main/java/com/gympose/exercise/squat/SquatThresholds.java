@@ -34,7 +34,7 @@ public record SquatThresholds(
                 10,    // vùng đệm
                 10,    // S1: 0° theo Myer + 10° sai số (hiệu chỉnh)
                 20,    // S3: 0° theo Myer + 20° sai số (hiệu chỉnh)
-                0.10,  // S4: 10% chiều dài cẳng chân (hiệu chỉnh)
+                0.25,  // S4: 25% chiều dài cẳng chân. Hiệu chỉnh 18/12/2026: gót giữ chạm đất mà số đo vẫn rung tới 0,21
                 5      // ~0,17 giây ở 30 khung hình/giây
         );
     }

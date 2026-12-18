@@ -44,13 +44,13 @@ class SquatFormCheckerTest {
 
     @Test
     void gotNhacLen_loiS4() {
-        assertEquals(Set.of(SquatError.HEEL_LIFT), rep(-5, 10.0, 0.2));
+        assertEquals(Set.of(SquatError.HEEL_LIFT), rep(-5, 10.0, 0.4)); // 0,2 giờ là mức rung bình thường, không còn tính là lỗi
     }
 
     @Test
     void nhieuLoiCungLuc() {
         assertEquals(Set.of(SquatError.NOT_DEEP_ENOUGH, SquatError.TRUNK_TOO_FORWARD, SquatError.HEEL_LIFT),
-                rep(30, 40.0, 0.25));
+                rep(30, 40.0, 0.40));
     }
 
     @Test
@@ -70,7 +70,7 @@ class SquatFormCheckerTest {
 
     @Test
     void loiCuaLanTruoc_khongAnhHuongLanSau() {
-        rep(30, 40.0, 0.25);                  // lần 1 sai hết
+        rep(30, 40.0, 0.40);                  // lần 1 sai hết
         assertTrue(rep(-5, 10.0, 0.0).isEmpty()); // lần 2 đúng
     }
 }

@@ -268,7 +268,7 @@ class SquatAnalyzerTest {
     void gotNhacLen_baoLoiS4() {
         SquatAnalyzer a = new SquatAnalyzer();
         standStill(a);
-        SquatFeedback f = squat(a, 75, 10, 0.25);
+        SquatFeedback f = squat(a, 75, 10, 0.40);
         assertTrue(f.lastRepErrors().contains(SquatError.HEEL_LIFT.message()));
     }
 }

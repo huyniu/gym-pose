@@ -27,7 +27,7 @@ vai 11/12, khuỷu 13/14, cổ tay 15/16, hông 23/24, gối 25/26, cổ chân 2
 | S1 | **Chưa đủ sâu** | Ở điểm thấp nhất, so độ cao của hông với gối (trục y của ảnh) | Đùi **ít nhất song song** mặt đất, tức là hông thấp bằng hoặc thấp hơn gối | Myer 2014, Bảng 1, tiêu chí 9 | ✅ |
 | S2 | Độ sâu "parallel squat" tính theo góc | Góc hông–gối–cổ chân | Parallel squat gập gối khoảng **0–100°**, tức góc khớp xuống tới **khoảng 80°** | Escamilla 2001 | ✅ (bản tóm tắt) |
 | S3 | **Thân đổ về trước quá nhiều** | So góc của thân (vai→hông) với góc của cẳng chân (gối→cổ chân), cả hai đo so với phương thẳng đứng | Thân phải **song song với cẳng chân** | Myer 2014, tiêu chí 3 | ✅ chỉ có lời 🔧 sai số |
-| S4 | **Gót chân nhấc lên** | Độ cao của gót (29/30) so với lúc đứng ban đầu | **Cả bàn chân chạm đất** | Myer 2014, tiêu chí 7 | ✅ chỉ có lời 🔧 sai số |
+| S4 | **Gót chân nhấc lên** | Độ cao của gót (29/30) so với mũi bàn chân (31/32), lấy mốc lúc đứng thẳng | **Cả bàn chân chạm đất** | Myer 2014, tiêu chí 7 | ✅ chỉ có lời 🔧 sai số |
 | S5 | Gối vượt quá mũi chân | So vị trí ngang của gối (25/26) với mũi bàn chân (31/32) | Gối **không vượt quá nhiều** mũi chân | Myer 2014, tiêu chí 6 | ✅ chỉ có lời 🔧 sai số |
 | S6 | Hông lên trước vai khi đứng dậy | So tốc độ đi lên của hông và vai | Hông và vai lên **cùng tốc độ** | Myer 2014, tiêu chí 10 | ✅ chỉ có lời |
 
@@ -43,10 +43,17 @@ vai 11/12, khuỷu 13/14, cổ tay 15/16, hông 23/24, gối 25/26, cổ chân 2
 |---|---|---|---|
 | S1 đùi so với phương ngang ở đáy | 0° | +10° | ≤ 10° |
 | S3 thân nghiêng hơn cẳng chân | 0° | +20° | ≤ 20° |
-| S4 gót nhấc lên | 0 | 10% chiều dài cẳng chân | ≤ 0,10 |
+| S4 gót nhấc lên | 0 | 25% chiều dài cẳng chân | ≤ 0,25 |
 | Lọc nhiễu | — | — | lỗi phải xuất hiện ≥ 5 khung hình trong 1 lần tập |
 
 S5 và S6 chưa cài đặt.
+
+**Nhật ký hiệu chỉnh** (lấy từ log "Lần #..." khi tự thử bằng webcam):
+
+| Ngày | Luật | Dữ liệu | Thay đổi |
+|---|---|---|---|
+| 18/12/2026 | S4 | 4 lần squat giữ gót chạm đất, gót nhấc tối đa đo được: 0,131 – 0,191 – 0,191 – 0,207. Ngưỡng 0,10 báo nhầm 2/4 lần (lần 2 và 3) | Nâng từ 0,10 lên 0,25. **Chưa kiểm tra** với lần nhấc gót thật, cần đo lại trên bộ video thực nghiệm |
+| 18/12/2026 | Đứng nghiêng | Độ xoay (khoảng cách ngang hai vai, hai hông / chiều dài thân) khi đứng nghiêng: 0,03 – 0,33 | Giữ mức 0,5 để coi là quay mặt về camera. Chưa đo khi đứng chính diện |
 
 ---
 
