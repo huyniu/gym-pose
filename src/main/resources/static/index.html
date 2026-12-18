@@ -8,22 +8,33 @@
         /* Khung chứa: video ở dưới, canvas vẽ khung xương đè lên trên */
         #stage { position: relative; width: 640px; height: 480px; background: #000; }
         #stage video, #stage canvas { position: absolute; top: 0; left: 0; width: 640px; height: 480px; }
-        #status { margin-top: 8px; }
-        #reps { font-size: 48px; font-weight: bold; margin: 8px 0 0; }
+        /* Video bên trái, chữ bên phải để không bị tràn xuống dưới màn hình */
+        #layout { display: flex; gap: 24px; align-items: flex-start; }
+        #panel { flex: 1; min-width: 300px; }
+        #panel p { margin: 0 0 16px; }
+        /* Chữ to để đứng xa vẫn đọc được */
+        #reps { font-size: 80px; font-weight: bold; line-height: 1; }
+        #status { font-size: 24px; }
+        #liveErrors { font-size: 44px; font-weight: bold; color: red; }
+        #repResult { font-size: 36px; }
     </style>
 </head>
 <body>
     <h1>Gym Pose Assistant - Squat</h1>
     <button id="startBtn" disabled>Đang tải MediaPipe...</button>
 
-    <div id="stage">
-        <video id="video" autoplay playsinline muted></video>
-        <canvas id="canvas" width="640" height="480"></canvas>
+    <div id="layout">
+        <div id="stage">
+            <video id="video" autoplay playsinline muted></video>
+            <canvas id="canvas" width="640" height="480"></canvas>
+        </div>
+        <div id="panel">
+            <p id="reps">0 lần</p>
+            <p id="liveErrors"></p>
+            <p id="repResult"></p>
+            <p id="status">Chưa bật camera.</p>
+        </div>
     </div>
-    <p id="reps">0 lần</p>
-    <p id="status">Chưa bật camera.</p>
-    <p id="liveErrors" style="color:red; font-weight:bold"></p>
-    <p id="repResult"></p>
 
     <!-- type="module" để dùng được lệnh import thư viện MediaPipe -->
     <script type="module" src="js/pose.js"></script>
