@@ -21,4 +21,6 @@ public record PoseFrame(long timestamp, int width, int height, List<Landmark> la
     public static final int RIGHT_ANKLE = 28;
     public static final int LEFT_HEEL = 29;
     public static final int RIGHT_HEEL = 30;
+    public static final int LEFT_FOOT_INDEX = 31;  // mũi bàn chân trái
+    public static final int RIGHT_FOOT_INDEX = 32; // mũi bàn chân phải
 }

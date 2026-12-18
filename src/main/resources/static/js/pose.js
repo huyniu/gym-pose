@@ -51,7 +51,8 @@ socket.onmessage = (event) => {
     } else if (r.visibility < 0.5) {
         statusEl.textContent = "Không thấy rõ chân. Hãy lùi ra cho camera thấy toàn thân.";
     } else {
-        statusEl.textContent = `${PHASE_NAMES[r.phase]} | Góc gối: ${r.kneeAngle.toFixed(0)}°`;
+        const side = r.side === "LEFT" ? "trái" : "phải";
+        statusEl.textContent = `${PHASE_NAMES[r.phase]} | Góc gối: ${r.kneeAngle.toFixed(0)}° | Đang theo dõi chân ${side}`;
     }
 };
 

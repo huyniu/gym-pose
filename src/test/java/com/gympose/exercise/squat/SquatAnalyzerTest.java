@@ -35,9 +35,36 @@ class SquatAnalyzerTest {
         List<Landmark> pts = new ArrayList<>();
         for (int i = 0; i < 33; i++) pts.add(new Landmark(0.5, 0.3, 0, 0.9));
         setSide(pts, PoseFrame.LEFT_SHOULDER, PoseFrame.LEFT_HIP, PoseFrame.LEFT_KNEE, PoseFrame.LEFT_ANKLE,
-                PoseFrame.LEFT_HEEL, hipX, leftKnee, trunkLean, heelLift, feetInFrame);
+                PoseFrame.LEFT_HEEL, PoseFrame.LEFT_FOOT_INDEX, hipX, leftKnee, trunkLean, heelLift, feetInFrame);
         setSide(pts, PoseFrame.RIGHT_SHOULDER, PoseFrame.RIGHT_HIP, PoseFrame.RIGHT_KNEE, PoseFrame.RIGHT_ANKLE,
-                PoseFrame.RIGHT_HEEL, hipX, rightKnee, trunkLean, heelLift, feetInFrame);
+                PoseFrame.RIGHT_HEEL, PoseFrame.RIGHT_FOOT_INDEX, hipX, rightKnee, trunkLean, heelLift, feetInFrame);
+        return new PoseFrame(0, W, H, pts);
+    }
+
+    private static final int[] LEFT_POINTS = {PoseFrame.LEFT_SHOULDER, PoseFrame.LEFT_HIP, PoseFrame.LEFT_KNEE,
+            PoseFrame.LEFT_ANKLE, PoseFrame.LEFT_HEEL, PoseFrame.LEFT_FOOT_INDEX};
+    private static final int[] RIGHT_POINTS = {PoseFrame.RIGHT_SHOULDER, PoseFrame.RIGHT_HIP, PoseFrame.RIGHT_KNEE,
+            PoseFrame.RIGHT_ANKLE, PoseFrame.RIGHT_HEEL, PoseFrame.RIGHT_FOOT_INDEX};
+
+    /**
+     * Giống tình huống thật khi đứng nghiêng: chân trái gần camera (z âm),
+     * chân phải bị che (z dương) nên AI đoán vị trí nhảy lung tung nhưng vẫn báo "thấy rõ" 0.95.
+     * Bàn chân gần camera cũng rung lên xuống vài pixel (gót và mũi chân rung cùng nhau).
+     */
+    private static PoseFrame nearFarFrame(PoseFrame clean, java.util.Random rnd) {
+        List<Landmark> pts = new ArrayList<>(clean.landmarks());
+        double shake = (rnd.nextDouble() - 0.5) * 16 / H; // bàn chân rung ±8 pixel
+        for (int i : LEFT_POINTS) {
+            Landmark l = pts.get(i);
+            boolean foot = i == PoseFrame.LEFT_ANKLE || i == PoseFrame.LEFT_HEEL || i == PoseFrame.LEFT_FOOT_INDEX;
+            pts.set(i, new Landmark(l.x(), l.y() + (foot ? shake : 0), -0.2, 0.9));
+        }
+        for (int i : RIGHT_POINTS) {
+            Landmark l = pts.get(i);
+            // AI còn báo chân bị che "thấy rõ" CAO HƠN chân trước: chọn theo visibility sẽ chọn nhầm
+            pts.set(i, new Landmark(l.x() + (rnd.nextDouble() - 0.5) * 0.2, l.y() + (rnd.nextDouble() - 0.5) * 0.2,
+                    0.2, 0.95));
+        }
         return new PoseFrame(0, W, H, pts);
     }
 
@@ -45,7 +72,7 @@ class SquatAnalyzerTest {
         return frame(hipX, knee, knee, 10, 0, feetInFrame);
     }
 
-    private static void setSide(List<Landmark> pts, int shoulder, int hip, int knee, int ankle, int heel,
+    private static void setSide(List<Landmark> pts, int shoulder, int hip, int knee, int ankle, int heel, int toe,
                                 double x, double kneeAngle, double trunkLean, double heelLift, boolean feetInFrame) {
         double kx = x * W, ky = 0.55 * H;
         double t = Math.toRadians(kneeAngle);
@@ -57,9 +84,11 @@ class SquatAnalyzerTest {
         if (feetInFrame) {
             pts.set(ankle, lm(kx, ky + LEN));
             pts.set(heel, lm(kx - 15, ky + LEN + 10 - heelLift * LEN));
+            pts.set(toe, lm(kx + 30, ky + LEN + 12)); // mũi chân luôn chạm đất
         } else {
             pts.set(ankle, new Landmark(kx / W, 1.2, 0, 0.9));
             pts.set(heel, new Landmark(kx / W, 1.25, 0, 0.9));
+            pts.set(toe, new Landmark(kx / W, 1.25, 0, 0.9));
         }
     }
 
@@ -173,6 +202,23 @@ class SquatAnalyzerTest {
 
         SquatFeedback f = squat(a, 75, 45, 0);
         assertTrue(f.lastRepErrors().contains(SquatError.TRUNK_TOO_FORWARD.message()));
+    }
+
+    @Test
+    void chanSauBiCheNhayLoan_vanKhoaChanTruoc_demDungVaKhongBaoNhacGotSai() {
+        java.util.Random rnd = new java.util.Random(42); // cố định để test lần nào chạy cũng như nhau
+        SquatAnalyzer a = new SquatAnalyzer();
+        SquatFeedback f = null;
+        for (int i = 0; i < 40; i++) f = a.analyze(nearFarFrame(frame(0.6, 172, true), rnd));
+        assertEquals("LEFT", f.side(), "Phải khóa chân gần camera (z nhỏ hơn)");
+
+        for (int rep = 0; rep < 3; rep++) {
+            for (int i = 0; i <= 20; i++) a.analyze(nearFarFrame(step(i / 20.0, 75, 10, 0), rnd));
+            for (int i = 0; i < 8; i++) a.analyze(nearFarFrame(step(1, 75, 10, 0), rnd));
+            for (int i = 20; i >= 0; i--) f = a.analyze(nearFarFrame(step(i / 20.0, 75, 10, 0), rnd));
+        }
+        assertEquals(3, f.reps());
+        assertEquals(3, f.correctReps(), "Bàn chân rung không được bị báo là nhấc gót. Lỗi: " + f.lastRepErrors());
     }
 
     @Test

@@ -35,9 +35,16 @@ public class SquatAnalyzer {
     private enum Side { LEFT, RIGHT }
 
     /** Các điểm khớp của một bên cơ thể. */
-    private record Body(Landmark shoulder, Landmark hip, Landmark knee, Landmark ankle, Landmark heel) { }
+    private record Body(Landmark shoulder, Landmark hip, Landmark knee, Landmark ankle,
+                        Landmark heel, Landmark toe) { }
+
+    static final double MIN_DEPTH_GAP = 0.02; // chênh lệch độ sâu z tối thiểu để biết chân nào gần camera hơn
 
     private final EmaFilter angleFilter = new EmaFilter(EMA_ALPHA);
+    // Chênh lệch độ sâu (z) giữa chân trái và chân phải, làm mượt qua nhiều khung hình (alpha nhỏ = rất mượt)
+    private final EmaFilter depthGapFilter = new EmaFilter(0.1);
+    // Mốc chênh lệch độ cao giữa mũi bàn chân và gót lúc đứng thẳng
+    private final EmaFilter footBaselineFilter = new EmaFilter(0.1);
     private final RepCounter counter;
     private final ReadyDetector readyDetector;
     private final SquatFormChecker formChecker;
@@ -47,9 +54,7 @@ public class SquatAnalyzer {
     private int lostFrames = 0;
     private double angle = 0;       // góc gối đã làm mượt gần nhất
 
-    // Mốc để đo gót nhấc lên: vị trí gót lúc đứng yên ban đầu
-    private Double baselineHeelY = null; // pixel
-    private double tibiaLength = 0;      // pixel
+    private Double footBaseline = null;  // pixel; null = chưa có mốc
 
     private int correctReps = 0;
     private List<String> lastRepErrors = List.of();
@@ -69,8 +74,8 @@ public class SquatAnalyzer {
         int w = frame.width(), h = frame.height();
         List<Landmark> p = frame.landmarks();
 
-        // 1. Chọn bên
-        Side side = lockedSide != null ? lockedSide : clearerSide(p);
+        // 1. Chọn bên: chân GẦN camera hơn (chân phía sau bị che, AI chỉ đoán nên vị trí nhảy lung tung)
+        Side side = lockedSide != null ? lockedSide : nearerSide(p);
         Body b = body(p, side);
 
         // 2. Khung hình có dùng được không (cần thấy rõ hông, gối, cổ chân)
@@ -92,13 +97,14 @@ public class SquatAnalyzer {
                 counter.reset();
                 counter.update(angle); // góc đang >= ngưỡng đứng nên chuyển sang TOP
                 formChecker.reset();
-                setHeelBaseline(b, w, h);
+                footBaselineFilter.reset();
+                footBaseline = null;
             }
         } else if (valid) {
             // 4b. Đang tập
             lostFrames = 0;
-            if (baselineHeelY == null && counter.phase() == Phase.TOP) {
-                setHeelBaseline(b, w, h); // lúc bắt đầu chưa thấy rõ gót thì lấy mốc sau
+            if (counter.phase() == Phase.TOP) {
+                updateFootBaseline(b, h); // lúc đứng thẳng: cập nhật mốc bàn chân
             }
 
             Phase before = counter.phase();
@@ -129,7 +135,9 @@ public class SquatAnalyzer {
             counter.reset();
             formChecker.reset();
             angleFilter.reset();
-            baselineHeelY = null;
+            depthGapFilter.reset();
+            footBaselineFilter.reset();
+            footBaseline = null;
         }
 
         return new SquatFeedback(side.name(), angle, b.knee().visibility(),
@@ -149,18 +157,40 @@ public class SquatAnalyzer {
             trunkOverTibia = trunk - tibia;
         }
 
+        // Gót nhấc lên = gót đi lên so với MŨI BÀN CHÂN (không so với vị trí cố định trên ảnh).
+        // Khi cả bàn chân rung theo khung hình, gót và mũi chân rung cùng nhau nên chênh lệch không đổi.
         Double heelRise = null;
-        if (baselineHeelY != null && tibiaLength > 0 && isUsable(b.heel())) {
-            heelRise = (baselineHeelY - b.heel().y() * h) / tibiaLength; // dương = gót cao hơn lúc đầu
+        double tibiaLength = BodyGeometry.distance(b.knee(), b.ankle(), w, h);
+        if (footBaseline != null && tibiaLength > 0 && isUsable(b.heel()) && isUsable(b.toe())) {
+            heelRise = (footGap(b, h) - footBaseline) / tibiaLength; // dương = gót cao hơn lúc đứng
         }
         return new SquatMeasurements(thigh, trunkOverTibia, heelRise);
     }
 
-    private void setHeelBaseline(Body b, int w, int h) {
-        if (isUsable(b.heel())) {
-            baselineHeelY = b.heel().y() * h;
-            tibiaLength = BodyGeometry.distance(b.knee(), b.ankle(), w, h);
+    /** Mũi chân thấp hơn gót bao nhiêu pixel (trục y hướng xuống). Gót nhấc lên thì số này tăng. */
+    private static double footGap(Body b, int h) {
+        return (b.toe().y() - b.heel().y()) * h;
+    }
+
+    /** Lúc đứng thẳng: lấy trung bình chênh lệch gót – mũi chân làm mốc. */
+    private void updateFootBaseline(Body b, int h) {
+        if (isUsable(b.heel()) && isUsable(b.toe())) {
+            footBaseline = footBaselineFilter.update(footGap(b, h));
         }
+    }
+
+    /**
+     * Chân nào gần camera hơn. MediaPipe trả về z = độ sâu: z càng nhỏ thì điểm càng gần camera.
+     * Lấy trung bình qua nhiều khung hình; nếu chưa phân biệt rõ thì dựa vào mức "thấy rõ" (visibility).
+     */
+    private Side nearerSide(List<Landmark> p) {
+        double leftZ = p.get(PoseFrame.LEFT_HIP).z() + p.get(PoseFrame.LEFT_KNEE).z() + p.get(PoseFrame.LEFT_ANKLE).z();
+        double rightZ = p.get(PoseFrame.RIGHT_HIP).z() + p.get(PoseFrame.RIGHT_KNEE).z() + p.get(PoseFrame.RIGHT_ANKLE).z();
+        double gap = depthGapFilter.update((leftZ - rightZ) / 3);
+        if (Math.abs(gap) >= MIN_DEPTH_GAP) {
+            return gap < 0 ? Side.LEFT : Side.RIGHT;
+        }
+        return clearerSide(p);
     }
 
     private static boolean isInRep(Phase phase) {
@@ -182,9 +212,9 @@ public class SquatAnalyzer {
     private static Body body(List<Landmark> p, Side side) {
         return side == Side.LEFT
                 ? new Body(p.get(PoseFrame.LEFT_SHOULDER), p.get(PoseFrame.LEFT_HIP), p.get(PoseFrame.LEFT_KNEE),
-                        p.get(PoseFrame.LEFT_ANKLE), p.get(PoseFrame.LEFT_HEEL))
+                        p.get(PoseFrame.LEFT_ANKLE), p.get(PoseFrame.LEFT_HEEL), p.get(PoseFrame.LEFT_FOOT_INDEX))
                 : new Body(p.get(PoseFrame.RIGHT_SHOULDER), p.get(PoseFrame.RIGHT_HIP), p.get(PoseFrame.RIGHT_KNEE),
-                        p.get(PoseFrame.RIGHT_ANKLE), p.get(PoseFrame.RIGHT_HEEL));
+                        p.get(PoseFrame.RIGHT_ANKLE), p.get(PoseFrame.RIGHT_HEEL), p.get(PoseFrame.RIGHT_FOOT_INDEX));
     }
 
     /** Điểm dùng được: AI thấy rõ VÀ nằm trong khung hình (x, y trong khoảng 0..1). */
