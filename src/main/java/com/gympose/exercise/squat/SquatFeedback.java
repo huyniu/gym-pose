@@ -28,6 +28,7 @@ public record SquatFeedback(
         int readyPercent,
         List<String> frameErrors,
         List<String> lastRepErrors,
-        boolean lastRepCounted
+        boolean lastRepCounted,
+        boolean facingCamera   // true = đang quay mặt về camera, không chấm điểm được
 ) {
 }

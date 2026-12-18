@@ -42,9 +42,15 @@ public class SquatAnalyzer {
     private record Body(Landmark shoulder, Landmark hip, Landmark knee, Landmark ankle,
                         Landmark heel, Landmark toe) { }
 
+    // Đứng nghiêng: hai vai (và hai hông) gần như chồng lên nhau trên ảnh.
+    // Đứng chính diện: hai vai cách nhau gần bằng chiều dài thân. Trên mức này coi như KHÔNG đứng nghiêng.
+    // [Ước đoán] 0.5 ứng với xoay khoảng 30–40° khỏi tư thế nghiêng; cần hiệu chỉnh bằng video thật.
+    static final double MAX_SIDE_RATIO = 0.5;
+
     static final double MIN_DEPTH_GAP = 0.02; // chênh lệch độ sâu z tối thiểu để biết chân nào gần camera hơn
 
     private final EmaFilter angleFilter = new EmaFilter(EMA_ALPHA);
+    private final EmaFilter sideRatioFilter = new EmaFilter(0.2);
     // Chênh lệch độ sâu (z) giữa chân trái và chân phải, làm mượt qua nhiều khung hình (alpha nhỏ = rất mượt)
     private final EmaFilter depthGapFilter = new EmaFilter(0.1);
     // Mốc chênh lệch độ cao giữa mũi bàn chân và gót lúc đứng thẳng
@@ -82,8 +88,11 @@ public class SquatAnalyzer {
         Side side = lockedSide != null ? lockedSide : nearerSide(p);
         Body b = body(p, side);
 
-        // 2. Khung hình có dùng được không (cần thấy rõ hông, gối, cổ chân)
-        boolean valid = isUsable(b.hip()) && isUsable(b.knee()) && isUsable(b.ankle());
+        // 2. Khung hình có dùng được không: cần thấy rõ hông, gối, cổ chân VÀ phải đứng nghiêng.
+        //    Đứng chính diện thì đùi chĩa về camera, số đo 2D sai hết nên không chấm điểm.
+        double sideRatio = sideRatioFilter.update(sideRatio(p, w, h));
+        boolean facingCamera = sideRatio > MAX_SIDE_RATIO;
+        boolean valid = isUsable(b.hip()) && isUsable(b.knee()) && isUsable(b.ankle()) && !facingCamera;
 
         // 3. Tính góc gối. Khung hình không dùng được thì giữ góc cũ.
         if (valid) {
@@ -124,14 +133,14 @@ public class SquatAnalyzer {
                 if (report.errors().isEmpty()) correctReps++;
                 lastRepErrors = messages(report.errors());
                 lastRepCounted = true;
-                log.info("Lần #{} (chân {}): {}", counter.reps(), side, report.describe());
+                log.info("Lần #{} (chân {}, độ xoay {}): {}", counter.reps(), side, String.format("%.2f", sideRatio), report.describe());
             } else if (isInRep(before) && after == Phase.TOP) {
                 // Xuống chưa tới ngưỡng đếm rồi đứng lên lại: không đếm, nhưng báo lỗi chưa đủ sâu
                 RepReport report = formChecker.finishRep();
                 report.errors().add(SquatError.NOT_DEEP_ENOUGH);
                 lastRepErrors = messages(report.errors());
                 lastRepCounted = false;
-                log.info("Lần KHÔNG ĐẾM (chân {}): {}", side, report.describe());
+                log.info("Lần KHÔNG ĐẾM (chân {}, độ xoay {}): {}", side, String.format("%.2f", sideRatio), report.describe());
             }
         } else if (++lostFrames > FRAMES_TO_LOSE) {
             // 5. Mất dấu quá lâu (đi ra khỏi khung hình): quay về chờ, giữ số lần đã đếm
@@ -141,6 +150,7 @@ public class SquatAnalyzer {
             counter.reset();
             formChecker.reset();
             angleFilter.reset();
+            sideRatioFilter.reset();
             depthGapFilter.reset();
             footBaselineFilter.reset();
             footBaseline = null;
@@ -149,7 +159,23 @@ public class SquatAnalyzer {
         return new SquatFeedback(side.name(), angle, b.knee().visibility(),
                 counter.phase(), counter.reps(), correctReps,
                 ready ? 100 : readyDetector.progressPercent(),
-                messages(frameErrors), lastRepErrors, lastRepCounted);
+                messages(frameErrors), lastRepErrors, lastRepCounted, facingCamera);
+    }
+
+    /**
+     * Người tập xoay về phía camera bao nhiêu: khoảng cách NGANG giữa hai vai (và hai hông)
+     * chia cho chiều dài thân. Khoảng 0 = đứng nghiêng hẳn, khoảng 0.8–1 = đứng chính diện.
+     */
+    private static double sideRatio(List<Landmark> p, int w, int h) {
+        Landmark ls = p.get(PoseFrame.LEFT_SHOULDER), rs = p.get(PoseFrame.RIGHT_SHOULDER);
+        Landmark lh = p.get(PoseFrame.LEFT_HIP), rh = p.get(PoseFrame.RIGHT_HIP);
+        double shoulderGap = Math.abs(ls.x() - rs.x()) * w;
+        double hipGap = Math.abs(lh.x() - rh.x()) * w;
+        double dx = ((ls.x() + rs.x()) - (lh.x() + rh.x())) / 2 * w; // từ giữa hai hông lên giữa hai vai
+        double dy = ((ls.y() + rs.y()) - (lh.y() + rh.y())) / 2 * h;
+        double torso = Math.hypot(dx, dy);
+        if (torso == 0) return 0;
+        return (shoulderGap + hipGap) / 2 / torso;
     }
 
     /** Tính các số đo cần cho bộ kiểm tra lỗi. Phần nào không thấy rõ thì để null (bỏ qua luật đó). */

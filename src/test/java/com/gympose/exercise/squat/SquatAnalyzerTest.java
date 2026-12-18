@@ -221,6 +221,49 @@ class SquatAnalyzerTest {
         assertEquals(3, f.correctReps(), "Bàn chân rung không được bị báo là nhấc gót. Lỗi: " + f.lastRepErrors());
     }
 
+    /** Quay mặt về camera: vai trái và vai phải (hông trái, hông phải) tách xa nhau theo chiều ngang. */
+    private static PoseFrame facing(PoseFrame side) {
+        List<Landmark> pts = new ArrayList<>(side.landmarks());
+        for (int i : new int[]{PoseFrame.LEFT_SHOULDER, PoseFrame.LEFT_HIP}) {
+            Landmark l = pts.get(i);
+            pts.set(i, new Landmark(l.x() - 0.1, l.y(), l.z(), l.visibility()));
+        }
+        for (int i : new int[]{PoseFrame.RIGHT_SHOULDER, PoseFrame.RIGHT_HIP}) {
+            Landmark l = pts.get(i);
+            pts.set(i, new Landmark(l.x() + 0.1, l.y(), l.z(), l.visibility()));
+        }
+        return new PoseFrame(0, W, H, pts);
+    }
+
+    @Test
+    void quayMatVeCamera_khongDemKhongChamDiem_vaNhacDungNghieng() {
+        SquatAnalyzer a = new SquatAnalyzer();
+        SquatFeedback f = null;
+        for (int i = 0; i < 40; i++) f = a.analyze(facing(frame(0.6, 172, true)));
+        assertTrue(f.facingCamera(), "Phải nhận ra đang quay mặt về camera");
+        assertTrue(f.readyPercent() < 100, "Quay mặt về camera thì không được bắt đầu đếm");
+
+        for (int rep = 0; rep < 3; rep++) {
+            for (int i = 0; i <= 20; i++) f = a.analyze(facing(step(i / 20.0, 75, 10, 0)));
+            for (int i = 20; i >= 0; i--) f = a.analyze(facing(step(i / 20.0, 75, 10, 0)));
+        }
+        assertEquals(0, f.reps());
+        assertEquals(0, f.correctReps());
+    }
+
+    @Test
+    void dangTapQuayMatVeCamera_khongDemThem() {
+        SquatAnalyzer a = new SquatAnalyzer();
+        standStill(a);
+        SquatFeedback f = null;
+        for (int rep = 0; rep < 2; rep++) {
+            for (int i = 0; i <= 20; i++) f = a.analyze(facing(step(i / 20.0, 75, 10, 0)));
+            for (int i = 20; i >= 0; i--) f = a.analyze(facing(step(i / 20.0, 75, 10, 0)));
+        }
+        assertTrue(f.facingCamera());
+        assertEquals(0, f.reps());
+    }
+
     @Test
     void gotNhacLen_baoLoiS4() {
         SquatAnalyzer a = new SquatAnalyzer();

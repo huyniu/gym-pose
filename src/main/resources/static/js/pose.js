@@ -38,6 +38,12 @@ socket.onmessage = (event) => {
     skeletonColor = r.frameErrors.length > 0 ? "#FF0000" : "#00FF00";
     liveErrorsEl.textContent = r.frameErrors.join(" · ");
 
+    // Quay mặt về camera: không chấm điểm được, nhắc đứng nghiêng (hiện bằng chữ to màu đỏ)
+    if (r.facingCamera) {
+        skeletonColor = "#FFA500"; // cam = chưa chấm điểm
+        liveErrorsEl.textContent = "Hãy đứng NGHIÊNG, cho camera nhìn từ bên hông";
+    }
+
     // Kết quả của lần tập vừa xong
     if (r.lastRepErrors.length === 0 && r.reps > 0) {
         repResultEl.innerHTML = "Lần vừa rồi: <b style='color:green'>đúng kỹ thuật</b>";
